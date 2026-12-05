@@ -24,7 +24,18 @@ jobs:
       - name: Bajar menú en vivo del panel
         run: |
           set -e
-          curl -fsSL "https://menuya-panel-2c181fd0.easyhost.fun/api/menu/soda-el-patio" -o /tmp/menu-nuevo.json
+          url="https://menuya-panel-2c181fd0.easyhost.fun/api/menu/soda-el-patio"
+          codigo="000"
+          for intento in $(seq 1 18); do
+            codigo=$(curl -sSL --connect-timeout 10 --max-time 30 -o /tmp/menu-nuevo.json -w '%{http_code}' "$url" || true)
+            if [ "$codigo" = "200" ]; then
+              echo "panel despierto en el intento $intento"
+              break
+            fi
+            echo "panel despertando (HTTP $codigo), intento $intento/18; espero 10 s"
+            sleep 10
+          done
+          test "$codigo" = "200"
           python3 - <<'PY'
           import json, shutil
           nuevo = json.load(open('/tmp/menu-nuevo.json'))
